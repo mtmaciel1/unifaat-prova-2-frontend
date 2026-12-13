@@ -1,0 +1,129 @@
+x-node: &node
+  image: unifaat-prova2-node
+  build:
+    context: .
+    dockerfile: docker/node/Dockerfile
+
+x-postgres-environment: &postgres-environment
+  POSTGRES_HOST: ${POSTGRES_HOST:-postgres_host}
+  POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+  POSTGRES_DB: ${POSTGRES_DB:-unifaat_prova_2}
+  POSTGRES_USER: ${POSTGRES_USER:-unifaat}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?preencha POSTGRES_PASSWORD no .env}
+
+services:
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    command: [nginx, "-g", "daemon off;"]
+    environment:
+      NGINX_PORT: 80
+    ports: ["${APP_PORT:-8080}:80"]
+    volumes: [public-volume:/var/www/public:ro]
+    networks: [edge-network]
+    depends_on:
+      nodeweb:
+        condition: service_healthy
+      vite-build:
+        condition: service_healthy
+
+  nodeweb:
+    <<: *node
+    command: [node, _web.js]
+    environment:
+      <<: *postgres-environment
+      JWT_SECRET: ${JWT_SECRET:?preencha JWT_SECRET no .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      METRICS_HOST: nodeweb_metrics
+      UPLOAD_DIRECTORY: /app/storage/uploads
+    volumes: [uploads-volume:/app/storage/uploads]
+    networks:
+      edge-network:
+        aliases: [nodeweb_host]
+      data-network:
+        aliases: [nodeweb_metrics]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, "--input-type=module", "-e", "import { connect } from 'node:net'; connect(3000, '127.0.0.1').on('connect', ()=>process.exit(0)).on('error', ()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  nodecommand:
+    <<: *node
+    command: [node, _command.js]
+    environment: *postgres-environment
+    networks: [data-network]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18
+    command: [postgres]
+    environment: *postgres-environment
+    volumes: [postgres-volume:/var/lib/postgresql]
+    networks:
+      data-network:
+        aliases: [postgres_host]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  vite-build:
+    <<: *node
+    command: [node, node_modules/vite/bin/vite.js, build, "--watch"]
+    network_mode: none
+    volumes:
+      - public-volume:/app/public
+      - ./resources:/app/resources:ro
+    healthcheck:
+      test: [CMD, node, "--input-type=module", "-e", "import { existsSync } from 'node:fs'; process.exit(existsSync('/app/public/login.html') ? 0 : 1)"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  vite-dev:
+    <<: *node
+    command: [node, node_modules/vite/bin/vite.js, "--host", 127.0.0.1, "--strictPort"]
+    network_mode: none
+    volumes: ["./resources:/app/resources:ro"]
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus"]
+    networks: [data-network]
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-volume:/prometheus
+
+  grafana:
+    image: grafana/grafana:12.3.2
+    command: []
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?preencha GRAFANA_ADMIN_PASSWORD no .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports: ["${GRAFANA_PORT:-3000}:3000"]
+    networks: [edge-network, data-network]
+    volumes:
+      - grafana-volume:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+networks:
+  edge-network: {}
+  data-network:
+    internal: true
+
+volumes:
+  public-volume: {}
+  uploads-volume: {}
+  postgres-volume: {}
+  prometheus-volume: {}
+  grafana-volume: {}

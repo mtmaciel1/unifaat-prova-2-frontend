@@ -1,0 +1,61 @@
+{
+  "title": "Acadêmico | Observabilidade",
+  "uid": "academico-http",
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "browser",
+  "refresh": "10s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Requisições por segundo por rota",
+      "datasource": { "type": "prometheus", "uid": "unifaat-prometheus" },
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 9 },
+      "fieldConfig": { "defaults": { "unit": "reqps" } },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (method, route) (rate(http_request_duration_seconds_count[2m]))",
+          "legendFormat": "{{method}} {{route}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Taxa de erros 4xx e 5xx",
+      "datasource": { "type": "prometheus", "uid": "unifaat-prometheus" },
+      "gridPos": { "x": 0, "y": 9, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 } },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(http_request_duration_seconds_count{status=~\"4..\"}[2m])) or vector(0)) / (sum(rate(http_request_duration_seconds_count[2m])) > 0)",
+          "legendFormat": "4xx"
+        },
+        {
+          "refId": "B",
+          "expr": "(sum(rate(http_request_duration_seconds_count{status=~\"5..\"}[2m])) or vector(0)) / (sum(rate(http_request_duration_seconds_count[2m])) > 0)",
+          "legendFormat": "5xx"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Taxa de acerto do cache",
+      "datasource": { "type": "prometheus", "uid": "unifaat-prometheus" },
+      "gridPos": { "x": 12, "y": 9, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 } },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(cache_hits_total[2m])) / ((sum(rate(cache_hits_total[2m])) + sum(rate(cache_misses_total[2m]))) > 0)",
+          "legendFormat": "Acertos"
+        }
+      ]
+    }
+  ]
+}
