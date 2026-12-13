@@ -1,6 +1,6 @@
 # Conferência do enunciado e pendências da Parte 2
 
-Em 13/12/2026, o checkout local começou sem aplicação. `origin/main` já tinha um commit com um `Readme` de uma linha, mantido no histórico. O GitHub confirmou que o repositório do grupo é público e usa `main` como branch padrão. O conector tem permissão de escrita, mas a consulta ao cadastro individual de colaboradores retornou HTTP 403. A Parte 1 ainda depende da implementação e dos testes em execução descritos no [handoff](handoff.md). [Repositório do grupo](https://github.com/mtmaciel1/unifaat-prova-2-frontend)
+Em 13/12/2026, a Parte 1 foi implementada sobre o commit inicial do grupo. O GitHub confirmou que o repositório é público e usa `main` como branch padrão. A consulta ao cadastro individual de colaboradores retornou HTTP 403 no conector. Veja o [handoff](handoff.md) para as rotas e verificações da Parte 1. [Repositório do grupo](https://github.com/mtmaciel1/unifaat-prova-2-frontend)
 
 O link hospedado do portfólio ficou inacessível nesta sessão. A conferência usou o HTML correspondente no repositório do professor, o briefing em Markdown e o README oficial da prova. [HTML do portfólio](https://github.com/luan-tavares/unifaat-2026-frontend/blob/main/aulas/prova-2/briefing/index.html) · [Enunciado](https://github.com/luan-tavares/unifaat-2026-frontend/blob/main/aulas/prova-2/briefing.md) · [Regras e modelos da entrega](https://github.com/luan-tavares/unifaat-2026-frontend/tree/main/aulas/prova-2)
 

@@ -1,12 +1,10 @@
 # Passagem da Parte 1 para a Parte 2
 
-Use este arquivo como roteiro de aceite. A implementação da Parte 1 e seus testes de integração estão pendentes. Os nomes de Services abaixo são o contrato proposto para ligar as duas partes. Atualize os caminhos e assinaturas com o código efetivamente criado antes do push de passagem.
-
-Na conferência inicial de 13/12/2026, `node --check tests/parte-1.test.mjs` passou e o Git confirmou as regras de ignore. A suíte HTTP encontrou conexão recusada em `localhost:8080`. Sem arquivo Compose, `tsconfig.json` e aplicação, a subida, a tipagem e a validação funcional ficam pendentes.
+Comece pela subida no README e use as rotas e os Services abaixo para integrar a Parte 2. O [relatório](relatorio-prova-2.md) lista as pendências do amigo responsável pela segunda metade.
 
 ## Subida inicial
 
-1. Clone o repositório do grupo e siga os comandos do [README](../README.md#execução-prevista-da-parte-1), incluindo `migrate` e `seed`.
+1. Clone o repositório do grupo e siga os comandos do [README](../README.md#como-rodar-do-zero), incluindo `migrate` e `seed`.
 2. Use `teste@teste.com` e `teste2@teste.com`, ambos com senha de demonstração `123456`. O seed deve matricular os dois nas mesmas salas para o teste de chat.
 3. Execute a [validação](#validação-da-parte-1) antes de acoplar Redis, filas, busca, chat ou MCP.
 
@@ -23,11 +21,11 @@ O Nginx publica as rotas de aplicação com o prefixo `/api`. O Node as recebe s
 | `GET`, `PUT`, `DELETE /users/:id` | CRUD do usuário sujeito à autorização. |
 | `GET`, `PUT /me` | Lê ou edita o perfil identificado pelo token. |
 | `GET`, `POST /addresses`; `GET`, `PUT`, `DELETE /addresses/:id` | CRUD de endereços sujeito à autorização, com escopo por dono. |
-| `GET`, `POST /me/addresses`; `PUT`, `DELETE /me/addresses/:id` | Lista e cria para o usuário autenticado. Atualiza ou exclui o endereço indicado dentro do mesmo escopo. |
+| `GET`, `POST /me/addresses`; `GET`, `PUT`, `DELETE /me/addresses/:id` | Lista e cria para o usuário autenticado. Consulta, atualiza ou exclui o endereço indicado dentro do mesmo escopo. |
 | `GET`, `POST /courses`; `GET`, `PUT`, `DELETE /courses/:id` | CRUD de cursos. `GET /courses` paginado. |
 | `GET`, `POST /me/enrollments` | Lista do usuário atual; associação recebe `{ "courseIds": [1, 2] }`. |
 | `DELETE /me/enrollments/:courseId` | Remove a matrícula do usuário atual nesse curso. |
-| `POST /me/photo` | FormData com campo `photo` proposto. Aceita jpg, jpeg, png, gif e webp. Salva no volume e atualiza o Model. |
+| `POST /me/photo` | FormData com campo `photo`. Aceita jpg, jpeg, png, gif e webp de até 5 MB. Valida o conteúdo, salva no volume e atualiza o Model. |
 | `GET /me/photo` | Retorna a imagem. V4 baixa como blob e revoga as URLs de preview e de resposta no cleanup. |
 | `GET /metrics` | Coleta interna no `nodeweb`, bloqueada no Nginx inclusive sob `/api`. |
 
@@ -35,15 +33,16 @@ O Nginx publica as rotas de aplicação com o prefixo `/api`. O Node as recebe s
 
 | Parte 2 | Ponto proposto na Parte 1 |
 | --- | --- |
-| Cache de usuários e cursos | `app/Services/UserService.js` e `CourseService.js`, método `list({ page, limit })`. Preservar o formato paginado e invalidar as chaves depois da mutação confirmada. |
+| Cache de usuários e cursos | `app/Services/UserService.js` e `app/Services/CourseService.js`, método `list({ page, limit })`, que delega aos Models. `resources/js/api/users.ts` e `resources/js/pages/users.tsx` são os pontos para propagar o `X-Cache` e exibir o selo. Invalidar as variantes paginadas depois da mutação confirmada. |
 | Indexação e reindex | `UserService.create`, `update` e `remove`, compartilhados pelo cadastro, perfil e CRUD. `reindex` deve percorrer todas as páginas da listagem. Cada mutação e o comando usam o dispatcher, com escrita no índice reservada ao job. |
-| Identidade no Socket.IO | Reaproveitar a função de leitura e verificação do cookie/JWT, usada por `ParseCookiesMiddleware` e `AuthMiddleware`. A Parte 2 recebe `userId` verificado em `socket.data`. |
-| Permissão de sala | `app/Services/EnrollmentService.js`, `isUserEnrolled(userId, courseId)` proposto. Consultar a pivô e usar como condição de entrada e de operações relativas à sala. |
-| Métricas | Exportar contadores em `utils/metrics.js`. Usar `cacheHitsTotal`, `cacheMissesTotal` e `jobsDispatchedTotal` como nomes propostos dos exports. As métricas Prometheus se chamam `cache_hits_total`, `cache_misses_total` e `jobs_dispatched_total`, esta com label `job`. |
-| Unidades novas | O grupo prevê `createEvent`, `createJob` e `createTool` em `utils/`. As fábricas validam `name` e `handle`; combinar a representação dos metadados MCP com o loader para preservar schema e descrição. |
-| V8 e V9 | Entradas Vite `search.html` e `chat.html`, com o cliente Axios, Header, tipos de paginação e hook `useDebounce<T>` reaproveitáveis. Confirmar entradas e caminhos no config. |
+| Identidade no Socket.IO | Reaproveitar `parseCookies(header)` em `utils/parseCookies.js` e `verifyToken(token)` em `utils/authToken.js`. O JWT é `HttpOnly` e o cookie viaja no handshake. Salvar o id verificado em `socket.data.userId`. |
+| Permissão de sala | `app/Services/EnrollmentService.js` exporta `isUserEnrolled(userId, courseId)`, que consulta a pivô e resolve para um booleano. Usar nas operações relativas à sala. |
+| Migrations de mensagens | Adicionar `database/migrations/005_create_messages.sql`. O Command `migrate` já varre a pasta e registra migrações aplicadas em `schema_migrations`. |
+| Métricas | `utils/metrics.js` já exporta `cacheHitsTotal`, `cacheMissesTotal` e `jobsDispatchedTotal`, com nomes Prometheus `cache_hits_total`, `cache_misses_total` e `jobs_dispatched_total`. O último recebe `jobsDispatchedTotal.inc({ job: nome })`. |
+| Unidades novas | `createEvent`, `createJob` e `createTool` em `utils/event.js`, `utils/job.js` e `utils/tool.js`. `loadUnits(directory, suffix)` está disponível para os novos loaders. Para MCP, incluir os metadados de schema e descrição no registro mantendo `{ name, handle }` retornado pela fábrica. |
+| V8 e V9 | `resources/search.html` e `resources/chat.html` já são entradas vazias do Vite. Adicionar os módulos React e usar `mountProtected` de `resources/js/components/mount.tsx`, `Paginated<T>` e `useDebounce<T>`. |
 
-### Redes e volumes previstos
+### Redes e volumes
 
 | Serviço | Rede | Porta no host |
 | --- | --- | --- |
@@ -52,13 +51,13 @@ O Nginx publica as rotas de aplicação com o prefixo `/api`. O Node as recebe s
 | `nodecommand` | `data-network` | — |
 | `postgres` e `prometheus` | `data-network` | — |
 | `grafana` | `edge-network`, `data-network` | Sim |
-| Vite build e Vite HMR | `network_mode: none` ou configuração equivalente que não os ligue às redes do projeto | — |
+| `vite-build` e `vite-dev` | `network_mode: none` | — |
 
-`public-volume` recebe o build do Vite e é montado somente para leitura no Nginx em `/var/www/public`. Nomear os volumes de Postgres, uploads, Prometheus e Grafana. Manter `postgres_host` como alias na rede de dados para os testes do enunciado. Confirmar nomes e portas efetivos no Compose.
+`public-volume` recebe o build do Vite e o Nginx monta em `/var/www/public` somente para leitura. Postgres, uploads, Prometheus e Grafana usam volumes nomeados. `postgres_host` é o alias da `data-network` e `nodeweb_metrics:3001` é o alvo do Prometheus. Adicionar o proxy `/socket.io/` ao Nginx quando `nodewebsocket` estiver ativo.
 
 ## Validação da Parte 1
 
-Execute a suíte `node --test tests/parte-1.test.mjs` contra um ambiente descartável. O padrão é `http://localhost:8080`; defina `PART1_BASE_URL` para outra origem local. A suíte usa campos `name`, `district` e `city` em endereços, `name` e `professor` em cursos, e `photo` para o formulário de upload. Ajuste os testes junto com o contrato se a implementação adotar outros nomes. O login parte de `URLSearchParams`; a configuração padrão espera `Set-Cookie`. Caso a V1 grave o token no navegador, execute com `PART1_COOKIE_MODE=client` e verifique o cookie também pelo DevTools.
+Execute as suítes HTTP e de navegador indicadas no README contra um ambiente descartável. Elas usam `http://localhost:8080` por padrão; defina `PART1_BASE_URL` para outra origem local. Endereços usam `name`, `district` e `city`, cursos usam `name` e `professor`, e o multipart envia o campo `photo`. O login usa `URLSearchParams` e o servidor responde com `Set-Cookie`.
 
 | Verificação | Procedimento e resultado esperado |
 | --- | --- |
@@ -77,3 +76,21 @@ Execute a suíte `node --test tests/parte-1.test.mjs` contra um ambiente descart
 | Redes | Rodar `docker network inspect` com os nomes efetivos. `nc -zv localhost 5432` no host deve falhar. Dentro do Nginx `nc -zvw 3 postgres_host 5432` deve falhar; dentro de `nodeweb`, deve conectar. Se a imagem não tiver `nc`, documentar o equivalente usado no mesmo container. |
 | Prometheus e Grafana | Conferir alvo de scrape UP pela rede de dados, bloquear `/metrics` e `/api/metrics` no Nginx, gerar 2xx e 4xx, aguardar scrape e observar a série por rota e a taxa de erro no Grafana. Confirmar os três painéis e os três contadores no endpoint interno. |
 | Git | Conferir `git status`, commits com autoria correta, repositório público e ausência de `.env`, `node_modules` e `public/` na árvore versionada. Anotar a revisão testada e enviar ao colega após subir e validar a Parte 1. |
+
+## Resultados da validação
+
+A validação de 13/12/2026 partiu de volumes novos no projeto Compose descartável `unifaat-parte1-test`. O Grafana usou a porta local 13000 e o Nginx a 18080 nessa execução.
+
+| Verificação | Resultado observado |
+| --- | --- |
+| `docker compose down -v`, `up -d --build`, `migrate` e `seed` | Os volumes descartáveis foram recriados e o Nginx voltou a servir o build. As quatro migrations foram aplicadas. Reexecutar `migrate` em uma subida já migrada informou banco atualizado; o `seed` voltou a rodar com as duas contas e as matrículas. |
+| `npx tsc --noEmit` | Zero erros. |
+| `node --test tests/parte-1.test.mjs` | 8 testes aprovados, incluindo escopo de perfil e endereços, paginação e upload. |
+| `node --test tests/parte-1.browser.test.mjs` | 8 testes aprovados no Edge, incluindo V1 a V7 e logout. |
+| JWT expirado e bcrypt | Um token expirado retornou 401 com mensagem de expiração e `Max-Age=0`. Os dois usuários de demonstração têm hashes bcrypt no Postgres. |
+| Persistência da foto | Após reiniciar `nodeweb`, a rota `GET /me/photo` devolveu os mesmos bytes enviados antes do restart. |
+| `docker network inspect unifaat-parte1-test_edge-network` | `nginx`, `nodeweb`, `grafana`. |
+| `docker network inspect unifaat-parte1-test_data-network` | `nodeweb`, `grafana`, `postgres`, `prometheus`. `nodecommand` está configurado nessa rede e conecta ao banco durante `migrate` e `seed`. |
+| Host, Nginx e Node | TCP do host para `127.0.0.1:5432` recusado. Em `nginx`, `nc -w 2 postgres_host 5432` retornou `bad address`. Em `nodeweb`, TCP para `postgres_host:5432` conectou. |
+| Prometheus e Grafana | Alvo `http://nodeweb_metrics:3001/metrics` em estado `up`, contadores obrigatórios registrados e coleta HTTP acessível somente pela rede de dados. No Grafana, três painéis provisionados e tráfego positivo em `GET /users`. [Captura do dashboard](evidencias/grafana-parte-1.png). |
+| Vite | `/@vite/client` retornou HTTP 200 no loopback do `vite-dev`. Uma edição temporária de `search.html` e a restauração chegaram ao Nginx pelo build em modo watch, com polling para o bind mount do Docker Desktop. |
