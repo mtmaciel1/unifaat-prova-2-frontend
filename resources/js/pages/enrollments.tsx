@@ -25,7 +25,7 @@ const EnrollmentsPage = () => {
     const selectedIds = draftIds ?? previousIds
     const added = selectedIds.filter((id) => !previousIds.includes(id))
     const removed = previousIds.filter((id) => !selectedIds.includes(id))
-    const hasChanges = added.length > 0 || removed.length > 0
+    const isSelectionChanged = added.length > 0 || removed.length > 0
 
     const handleToggle = (courseId: number) => {
         action.clear()
@@ -34,7 +34,7 @@ const EnrollmentsPage = () => {
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
-        if (!hasChanges) return
+        if (!isSelectionChanged) return
         const save = async (signal: AbortSignal) => {
             const requests = removed.map((id) => deleteEnrollment(id, signal))
             if (added.length) requests.push(createEnrollments({ courseIds: added }, signal))
@@ -62,7 +62,7 @@ const EnrollmentsPage = () => {
                             </label>
                         })}
                     </div>
-                    <button className="button" disabled={!hasChanges || action.isBusy || isLoading}>Salvar matrículas</button>
+                    <button className="button" disabled={!isSelectionChanged || action.isBusy || isLoading}>Salvar matrículas</button>
                 </form>}
                 {data && !courses.length && <p className="empty">Nenhum curso está disponível.</p>}
                 <Feedback error={action.error || error} isLoading={action.isBusy || isLoading} notice={action.notice} />

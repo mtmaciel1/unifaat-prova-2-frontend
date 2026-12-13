@@ -13,13 +13,13 @@ type TableProps<T extends { id: number }> = {
 
 export const Table = <T extends { id: number }>({ rows, columns, empty, onEdit, onDelete, isBusy }: TableProps<T>) => {
     if (!rows.length) return <p className="empty">{empty}</p>
-    const hasActions = Boolean(onEdit || onDelete)
+    const isActionColumnVisible = Boolean(onEdit || onDelete)
     return (
         <div className="table-scroll">
             <table>
                 <thead><tr>
                     {columns.map(({ label }) => <th key={label} scope="col">{label}</th>)}
-                    {hasActions && <th scope="col">Ações</th>}
+                    {isActionColumnVisible && <th scope="col">Ações</th>}
                 </tr></thead>
                 <tbody>
                     {rows.map((row) => {
@@ -28,7 +28,7 @@ export const Table = <T extends { id: number }>({ rows, columns, empty, onEdit, 
                         return (
                             <tr key={row.id}>
                                 {columns.map(({ label, render }) => <td key={label}>{render(row)}</td>)}
-                                {hasActions && <td className="row-actions">
+                                {isActionColumnVisible && <td className="row-actions">
                                     {onEdit && <button type="button" className="button secondary small" onClick={handleEditClick} disabled={isBusy}>Editar</button>}
                                     {onDelete && <button type="button" className="button danger small" onClick={handleDeleteClick} disabled={isBusy}>Excluir</button>}
                                 </td>}
