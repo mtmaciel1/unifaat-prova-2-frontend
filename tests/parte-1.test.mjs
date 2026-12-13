@@ -7,7 +7,6 @@ assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname), 'Use um
 
 const password = '123456'
 const uniqueName = `Teste ${randomUUID()}`
-const isClientCookie = process.env.PART1_COOKIE_MODE === 'client'
 
 const send = (path, { method = 'GET', body, cookie } = {}) => {
     const headers = new Headers()
@@ -50,16 +49,11 @@ const login = async (email) => {
     })
     assert.ok(response.ok, `Login de teste retornou HTTP ${response.status}`)
 
-    if (isClientCookie) {
-        const { token } = await readJson(response)
-        assert.match(token, /^[\w-]+\.[\w-]+\.[\w-]+$/)
-        return `auth_token=${token}`
-    }
-
     const header = response.headers.getSetCookie().find((cookie) => cookie.startsWith('auth_token='))
     assert.ok(header, 'Login precisa emitir auth_token')
     assert.match(header, /;\s*Path=\/(?:;|$)/i)
     assert.match(header, /;\s*SameSite=Strict(?:;|$)/i)
+    assert.match(header, /;\s*HttpOnly(?:;|$)/i)
     const maxAge = Number(header.match(/;\s*Max-Age=(\d+)/i)?.[1])
     const cookie = header.split(';', 1)[0]
     const payload = cookie.split('.')[1]
@@ -84,6 +78,9 @@ test('autenticação e métricas no Nginx', async () => {
         api('/login', { method: 'POST', body: new URLSearchParams({ email: 'teste@teste.com', password: 'incorreta' }) }),
     ])
     responses.forEach((response) => assertStatus(response, [401]))
+    assert.equal((await responses[0].json()).error, 'Token ausente.')
+    assert.equal((await responses[1].json()).error, 'Token inválido.')
+    assert.match(responses[1].headers.get('set-cookie'), /Max-Age=0/)
 
     const cookie = await login('teste@teste.com')
     const metrics = await Promise.all([send('/metrics', { cookie }), api('/metrics', { cookie })])
@@ -159,6 +156,10 @@ test('cadastro, perfil contextual, endereços, cursos, matrícula e foto', async
         assert.equal(current.name, name)
         assert.equal(direct.name, name)
         assert.equal(unchanged.name, other.name)
+        assertStatus(await api(`/users/${id}`, { cookie: otherCookie }), [403, 404])
+        assertStatus(await api(`/users/${id}`, { method: 'PUT', cookie: otherCookie, body: { name: 'Outro nome' } }), [403, 404])
+        const generalUpdate = await readJson(await api(`/users/${id}`, { method: 'PUT', cookie, body: { name: uniqueName } }))
+        assert.equal(generalUpdate.name, uniqueName)
     })
 
     await context.test('endereço fica no escopo do dono', async () => {
@@ -176,6 +177,10 @@ test('cadastro, perfil contextual, endereços, cursos, matrícula e foto', async
         ])
         assert.equal(own.find(({ id }) => id === address.id)?.city, 'Bragança Paulista')
         assert.ok(foreign.every(({ id }) => id !== address.id))
+        const genericRoute = `/addresses/${address.id}`
+        assertStatus(await api(genericRoute, { cookie: otherCookie }), [403, 404])
+        const direct = await readJson(await api(genericRoute, { cookie }))
+        assert.equal(direct.id, address.id)
         assertStatus(await api(route, { method: 'DELETE', cookie }), [200, 204])
         cleanup.pop()
         const remaining = await readJson(await api('/me/addresses', { cookie }))
