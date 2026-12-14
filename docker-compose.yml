@@ -11,6 +11,18 @@ x-postgres-environment: &postgres-environment
   POSTGRES_USER: ${POSTGRES_USER:-unifaat}
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?preencha POSTGRES_PASSWORD no .env}
 
+x-redis-environment: &redis-environment
+  REDIS_URL: redis://redis_host:6379
+  CACHE_TTL: ${CACHE_TTL:-60}
+
+x-rabbitmq-environment: &rabbitmq-environment
+  RABBITMQ_URL: amqp://${RABBITMQ_USER:-unifaat}:${RABBITMQ_PASSWORD:?preencha RABBITMQ_PASSWORD no .env}@rabbitmq_host:5672
+  CHAT_EXCHANGE: chat-exchange
+
+x-elastic-environment: &elastic-environment
+  ELASTIC_URL: http://elasticsearch_host:9200
+  ELASTIC_INDEX: ${ELASTIC_INDEX:-users}
+
 services:
   nginx:
     build:
@@ -95,6 +107,51 @@ services:
     network_mode: none
     volumes: ["./resources:/app/resources:ro"]
 
+  redis:
+    image: redis:7.4-alpine
+    command: [redis-server, "--save", "", "--appendonly", "no"]
+    networks:
+      data-network:
+        aliases: [redis_host]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4.1-management-alpine
+    command: [rabbitmq-server]
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-unifaat}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?preencha RABBITMQ_PASSWORD no .env}
+    volumes: [rabbitmq-volume:/var/lib/rabbitmq]
+    networks:
+      data-network:
+        aliases: [rabbitmq_host]
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, "-q", ping]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.2
+    command: [eswrapper]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes: [elastic-volume:/usr/share/elasticsearch/data]
+    networks:
+      data-network:
+        aliases: [elasticsearch_host]
+    healthcheck:
+      test: [CMD-SHELL, "curl -fs http://127.0.0.1:9200/_cluster/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
   prometheus:
     image: prom/prometheus:v3.5.0
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus"]
@@ -126,4 +183,6 @@ volumes:
   uploads-volume: {}
   postgres-volume: {}
   prometheus-volume: {}
+  rabbitmq-volume: {}
+  elastic-volume: {}
   grafana-volume: {}
