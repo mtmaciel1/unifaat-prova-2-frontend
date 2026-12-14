@@ -44,7 +44,7 @@ services:
     <<: *node
     command: [node, _web.js]
     environment:
-      <<: [*postgres-environment, *redis-environment]
+      <<: [*postgres-environment, *redis-environment, *rabbitmq-environment, *elastic-environment]
       JWT_SECRET: ${JWT_SECRET:?preencha JWT_SECRET no .env}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
@@ -61,6 +61,10 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
     healthcheck:
       test: [CMD, node, "--input-type=module", "-e", "import { connect } from 'node:net'; connect(3000, '127.0.0.1').on('connect', ()=>process.exit(0)).on('error', ()=>process.exit(1))"]
       interval: 3s
@@ -71,12 +75,42 @@ services:
     <<: *node
     command: [node, _command.js]
     environment:
-      <<: [*postgres-environment, *redis-environment]
+      <<: [*postgres-environment, *redis-environment, *rabbitmq-environment]
     networks: [data-network]
     depends_on:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  nodeworker-save-message:
+    <<: *node
+    command: [node, _worker.js, "--queue=save-message"]
+    restart: unless-stopped
+    environment:
+      <<: [*postgres-environment, *rabbitmq-environment]
+    networks: [data-network]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  nodeworker-sync-elastic:
+    <<: *node
+    command: [node, _worker.js, "--queue=sync-elastic"]
+    restart: unless-stopped
+    environment:
+      <<: [*postgres-environment, *rabbitmq-environment, *elastic-environment]
+    networks: [data-network]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
         condition: service_healthy
 
   postgres:

@@ -14,7 +14,6 @@ export const getRedis = () => {
     return state.connecting
 }
 
-// Fecha a conexão, se existir. Usado pelos processos curtos (Commands).
 export const closeRedis = async () => {
     const pending = state.connecting
     state.connecting = null
