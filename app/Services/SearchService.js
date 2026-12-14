@@ -1,6 +1,8 @@
 import UserModel from '../Models/UserModel.js'
 import { getElastic, usersIndex } from '../../utils/elastic.js'
 import { pagination } from '../../utils/validation.js'
+import { dispatch } from '../../utils/dispatch.js'
+import { queues } from '../../utils/queues.js'
 
 const toDocument = ({ id, name, email }) => ({ id, name, email })
 
@@ -62,4 +64,11 @@ const searchUsers = async (query) => {
     return { page, limit, total, next: offset + limit < total ? page + 1 : null, data }
 }
 
-export default { syncUser, searchUsers }
+const reindexUsers = async (page = 1) => {
+    const { data, next } = await UserModel.list({ page, limit: 100 })
+    await Promise.all(data.map(({ id }) => dispatch('SyncElasticJob', queues.syncElastic, { userId: id })))
+    const rest = next === null ? 0 : await reindexUsers(next)
+    return data.length + rest
+}
+
+export default { syncUser, searchUsers, reindexUsers }

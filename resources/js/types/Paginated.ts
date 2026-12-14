@@ -7,3 +7,5 @@ export type Paginated<T> = {
 }
 
 export type PageQuery = Pick<Paginated<unknown>, 'page' | 'limit'>
+
+export type SearchQuery = PageQuery & { q: string }
