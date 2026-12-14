@@ -1,4 +1,6 @@
 import axios, { isAxiosError } from 'axios'
+import type { AxiosResponse } from 'axios'
+import type { Cached, CacheStatus } from '../types/Cached'
 
 const clientApi = axios.create({ baseURL: '/api', withCredentials: true, timeout: 10000 })
 
@@ -15,5 +17,12 @@ export const getErrorMessage = (error: unknown): string => {
     }
     return error instanceof Error ? error.message : 'Ocorreu um erro inesperado.'
 }
+
+const readCacheStatus = (value: unknown): CacheStatus | null => (value === 'HIT' || value === 'MISS' ? value : null)
+
+export const withCache = <T>({ data, headers }: AxiosResponse<T>): Cached<T> => ({
+    result: data,
+    cache: readCacheStatus(headers['x-cache']),
+})
 
 export default clientApi

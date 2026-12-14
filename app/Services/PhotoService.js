@@ -3,6 +3,7 @@ import { mkdir, open, writeFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { fileTypeFromBuffer } from 'file-type'
 import UserModel from '../Models/UserModel.js'
+import CacheService from './CacheService.js'
 import { transaction } from '../../utils/database.js'
 import HttpError from '../../utils/HttpError.js'
 import { photoPath, removePhoto, uploadDirectory } from '../../utils/photoStorage.js'
@@ -26,6 +27,7 @@ const save = async (userId, file) => {
             return photo
         })
         await removePhoto(previous)
+        await CacheService.forget('users')
         return { photo: name }
     } catch (error) {
         await removePhoto(name)

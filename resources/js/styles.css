@@ -100,3 +100,9 @@ td { border-bottom: 1px solid var(--border); padding: 12px; overflow-wrap: anywh
     .navigation a { padding: 6px 8px; }
     .pagination { gap: 6px; }
 }
+
+
+.cache-row { display: flex; justify-content: flex-end; margin: 0 0 12px; }
+.cache-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; letter-spacing: .02em; }
+.cache-hit { color: #0f6b3c; background: #e3f7eb; border: 1px solid #b5e6c8; }
+.cache-miss { color: #8a4b00; background: #fff3e0; border: 1px solid #f5d29c; }

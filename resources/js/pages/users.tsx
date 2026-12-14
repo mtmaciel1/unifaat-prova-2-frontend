@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { listUsers } from '../api/users'
+import { CacheBadge } from '../components/CacheBadge'
 import { Feedback } from '../components/Feedback'
 import { mountProtected } from '../components/mount'
 import { PageHeading } from '../components/PageHeading'
@@ -25,8 +26,9 @@ const UsersPage = () => {
             <section className="card" aria-label="Diretório de usuários">
                 <Feedback isLoading={isLoading} error={error} />
                 {data && <>
-                    <Table rows={data.data} columns={columns} empty="Nenhum usuário nesta página." />
-                    <Pagination page={data.page} next={data.next} total={data.total} onPageChange={setPage} isLoading={isLoading || data.page !== page} />
+                    <CacheBadge status={data.cache} />
+                    <Table rows={data.result.data} columns={columns} empty="Nenhum usuário nesta página." />
+                    <Pagination page={data.result.page} next={data.result.next} total={data.result.total} onPageChange={setPage} isLoading={isLoading || data.result.page !== page} />
                 </>}
             </section>
         </>

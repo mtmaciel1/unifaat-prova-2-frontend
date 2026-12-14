@@ -1,5 +1,6 @@
 import { pool } from './utils/database.js'
 import { loadCommands } from './utils/loadCommands.js'
+import { closeRedis } from './utils/redis.js'
 
 try {
     const [, , name, ...args] = process.argv
@@ -11,5 +12,5 @@ try {
     console.error(error.message)
     process.exitCode = 1
 } finally {
-    await pool.end()
+    await Promise.all([pool.end(), closeRedis()])
 }

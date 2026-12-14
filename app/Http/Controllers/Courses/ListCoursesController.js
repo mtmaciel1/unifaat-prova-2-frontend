@@ -1,7 +1,9 @@
 import CourseService from '../../../Services/CourseService.js'
-import { json } from '../../../../utils/controllerResponse.js'
 
 export default {
     method: 'get', path: '/courses',
-    handle: json(({ query }) => CourseService.list(query)),
+    handle: async ({ query }, response) => {
+        const { data, isHit } = await CourseService.listCached(query)
+        return response.set('X-Cache', isHit ? 'HIT' : 'MISS').json(data)
+    },
 }

@@ -1,9 +1,10 @@
 import type { PageQuery, Paginated } from '../types/Paginated'
 import type { User, UserCreate, UserUpdate } from '../types/User'
-import clientApi from './client'
+import type { Cached } from '../types/Cached'
+import clientApi, { withCache } from './client'
 
-export const listUsers = (params: PageQuery, signal?: AbortSignal): Promise<Paginated<User>> =>
-    clientApi.get<Paginated<User>>('/users', { params, signal }).then(({ data }) => data)
+export const listUsers = (params: PageQuery, signal?: AbortSignal): Promise<Cached<Paginated<User>>> =>
+    clientApi.get<Paginated<User>>('/users', { params, signal }).then(withCache)
 
 export const createUser = (body: UserCreate, signal?: AbortSignal): Promise<User> =>
     clientApi.post<User>('/users', body, { signal }).then(({ data }) => data)
