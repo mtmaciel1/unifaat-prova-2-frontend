@@ -1,0 +1,42 @@
+## 1. docker network inspect (containers em cada rede)
+
+$ docker network inspect unifaat-prova-2-frontend_edge-network --format '{{range .Containers}}{{println .Name}}{{end}}'
+
+unifaat-prova-2-frontend-grafana-1
+unifaat-prova-2-frontend-nginx-1
+unifaat-prova-2-frontend-nodemcp-1
+unifaat-prova-2-frontend-nodeweb-1
+unifaat-prova-2-frontend-nodewebsocket-1
+
+$ docker network inspect unifaat-prova-2-frontend_data-network --format '{{range .Containers}}{{println .Name}}{{end}}'
+
+unifaat-prova-2-frontend-elasticsearch-1
+unifaat-prova-2-frontend-grafana-1
+unifaat-prova-2-frontend-nodemcp-1
+unifaat-prova-2-frontend-nodeweb-1
+unifaat-prova-2-frontend-nodewebsocket-1
+unifaat-prova-2-frontend-nodeworker-save-message-1
+unifaat-prova-2-frontend-nodeworker-sync-elastic-1
+unifaat-prova-2-frontend-postgres-1
+unifaat-prova-2-frontend-prometheus-1
+unifaat-prova-2-frontend-rabbitmq-1
+unifaat-prova-2-frontend-redis-1
+
+## 2. Host -> portas de dados (devem RECUSAR)
+$ curl -sv --max-time 3 telnet://localhost:5432
+* connect to ::1 port 5432 from :: port 58013 failed: Connection refused
+* connect to 127.0.0.1 port 5432 from 0.0.0.0 port 58014 failed: Connection refused
+$ curl -sv --max-time 3 telnet://localhost:9200
+* connect to ::1 port 9200 from :: port 58015 failed: Connection refused
+* connect to 127.0.0.1 port 9200 from 0.0.0.0 port 58016 failed: Connection refused
+$ curl -sv --max-time 3 telnet://localhost:6379
+* connect to ::1 port 6379 from :: port 58017 failed: Connection refused
+* connect to 127.0.0.1 port 6379 from 0.0.0.0 port 58018 failed: Connection refused
+
+## 3. Nginx -> Postgres (deve FALHAR)
+$ docker compose exec nginx nc -zv -w 2 postgres_host 5432
+nc: bad address 'postgres_host'
+
+## 4. nodeweb -> Postgres (deve CONECTAR)
+$ docker compose exec nodeweb nc -zv -w 2 postgres_host 5432
+Connection to postgres_host (172.19.0.3) 5432 port [tcp/*] succeeded!

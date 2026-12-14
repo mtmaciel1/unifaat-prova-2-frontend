@@ -1,0 +1,4 @@
+nodeworker-save-message-1  | Worker ouvindo a fila save-message. Jobs carregados: SaveMessageJob, SyncElasticJob.
+nodeworker-save-message-1  | [save-message] SaveMessageJob concluído {"courseId":1,"userId":1,"text":"Mensagem de teste do README","createdAt":"2026-12-14T22:06:18.995Z"}
+nodeworker-sync-elastic-1  | Worker ouvindo a fila sync-elastic. Jobs carregados: SaveMessageJob, SyncElasticJob.
+nodeworker-sync-elastic-1  | [sync-elastic] SyncElasticJob concluído {"userId":1}

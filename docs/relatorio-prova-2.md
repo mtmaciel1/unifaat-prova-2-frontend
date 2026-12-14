@@ -22,7 +22,9 @@ O link hospedado do portfólio ficou inacessível nesta sessão. A conferência 
 
 Referências para as regras técnicas e o proxy. [Briefing, seções 3 a 10](https://github.com/luan-tavares/unifaat-2026-frontend/blob/main/aulas/prova-2/briefing.md) · [Template Nginx do curso](https://github.com/luan-tavares/unifaat-2026-frontend/blob/main/docker/nginx/default.conf.template)
 
-## O que falta na Parte 2
+## Escopo da Parte 2
+
+Concluído em 14/12/2026. A implementação e as evidências estão no [README](../README.md) e na [arquitetura](arquitetura.md).
 
 | Frente | Implementação e critério de aceite |
 | --- | --- |

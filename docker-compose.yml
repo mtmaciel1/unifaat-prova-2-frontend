@@ -215,7 +215,7 @@ services:
       data-network:
         aliases: [rabbitmq_host]
     healthcheck:
-      test: [CMD, rabbitmq-diagnostics, "-q", ping]
+      test: [CMD, rabbitmq-diagnostics, "-q", check_port_connectivity]
       interval: 5s
       timeout: 5s
       retries: 30

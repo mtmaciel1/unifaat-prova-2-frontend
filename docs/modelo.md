@@ -1,10 +1,12 @@
-# Modelo da Parte 1
+# Modelo de dados
 
 ```mermaid
 erDiagram
     USERS ||--o{ ADDRESSES : possui
     USERS ||--o{ ENROLLMENTS : registra
     COURSES ||--o{ ENROLLMENTS : recebe
+    COURSES ||--o{ MESSAGES : "sala do chat"
+    USERS ||--o{ MESSAGES : envia
     USERS {
         int id PK
         varchar name
@@ -28,6 +30,17 @@ erDiagram
         int user_id PK, FK
         int course_id PK, FK
     }
+    MESSAGES {
+        int id PK
+        int course_id FK
+        int user_id FK
+        varchar text
+        timestamptz created_at
+    }
 ```
 
-`enrollments` liga usuários e cursos N×N. A chave primária composta evita duplicação. A exclusão do usuário remove seus endereços e matrículas, e a exclusão de um curso remove suas matrículas. `schema_migrations` registra as migrations SQL já aplicadas.
+- **1×N:** `users` → `addresses` (os endereços de cada usuário) e `courses` → `messages` (cada curso é uma sala do chat).
+- **N×N:** `users` ↔ `courses` pela tabela pivot `enrollments`, que tem Model próprio (`EnrollmentModel`). A chave primária composta evita matrícula duplicada. Só quem está matriculado entra na sala do curso.
+- **Imagem:** `users.photo` guarda o nome do arquivo salvo no `uploads-volume`.
+
+A exclusão do usuário remove seus endereços, matrículas e mensagens; a exclusão de um curso remove suas matrículas e mensagens. `schema_migrations` registra as migrations SQL já aplicadas. O índice `users` do Elasticsearch guarda só `id`, `name` e `email`.
