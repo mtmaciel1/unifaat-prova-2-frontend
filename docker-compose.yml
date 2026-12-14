@@ -37,6 +37,8 @@ services:
     depends_on:
       nodeweb:
         condition: service_healthy
+      nodewebsocket:
+        condition: service_healthy
       vite-build:
         condition: service_healthy
 
@@ -64,6 +66,30 @@ services:
       rabbitmq:
         condition: service_healthy
       elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, "--input-type=module", "-e", "import { connect } from 'node:net'; connect(3000, '127.0.0.1').on('connect', ()=>process.exit(0)).on('error', ()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  nodewebsocket:
+    <<: *node
+    command: [node, _websocket.js]
+    restart: unless-stopped
+    environment:
+      <<: [*postgres-environment, *rabbitmq-environment]
+      JWT_SECRET: ${JWT_SECRET:?preencha JWT_SECRET no .env}
+      METRICS_HOST: nodewebsocket_metrics
+    networks:
+      edge-network:
+        aliases: [nodewebsocket_host]
+      data-network:
+        aliases: [nodewebsocket_metrics]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     healthcheck:
       test: [CMD, node, "--input-type=module", "-e", "import { connect } from 'node:net'; connect(3000, '127.0.0.1').on('connect', ()=>process.exit(0)).on('error', ()=>process.exit(1))"]

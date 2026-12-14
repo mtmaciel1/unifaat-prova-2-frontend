@@ -10,6 +10,7 @@ const navigation = [
     { href: '/courses.html', path: '/courses', label: 'Cursos' },
     { href: '/enrollments.html', path: '/enrollments', label: 'Matrículas' },
     { href: '/search.html', path: '/search', label: 'Busca' },
+    { href: '/chat.html', path: '/chat', label: 'Chat' },
 ]
 
 export const Brand = () => (
